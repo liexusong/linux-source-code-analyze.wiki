@@ -64,7 +64,9 @@ static inline struct task_struct * get_current(void)
 ### 进程的创建
 在Linux系统中，进程的创建使用fork()系统调用，fork()调用会创建一个与父进程一样的子进程，唯一不同就是fork()的返回值，父进程返回的是子进程的进程ID，而子进程返回的是0。
 
-Linux创建子进程时使用了`写时复制（Copy On Write）`，也就是创建子进程时使用的是父进程的内存空间，当子进程或者父进程修改数据时才会复制相应的内存页。当调用fork()系统调用时会陷入内核空间并且调用sys_fork()函数，sys_fork()函数会调用do_fork()函数，代码如下(arch/i386/kernel/process.c)：
+Linux创建子进程时使用了`写时复制（Copy On Write）`，也就是创建子进程时使用的是父进程的内存空间，当子进程或者父进程修改数据时才会复制相应的内存页。
+
+当调用fork()系统调用时会陷入内核空间并且调用sys_fork()函数，sys_fork()函数会调用do_fork()函数，代码如下(arch/i386/kernel/process.c)：
 ```c
 asmlinkage int sys_fork(struct pt_regs regs)
 {
