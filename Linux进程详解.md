@@ -33,3 +33,5 @@ struct task_struct {
 	...
 }
 ```
+Linux把所有的进程使用双向链表连接起来, 如下图(来源<Linux设计与实现>):
+![](https://github.com/liexusong/myblog/blob/master/images/task_list.png)
