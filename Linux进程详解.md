@@ -53,4 +53,7 @@ static inline struct task_struct * get_current(void)
 ### 进程状态
 进程描述符的state字段用于保存进程的当前状态, 进程的状态有以下几种:
 * `TASK_RUNNING (运行)` -- 进程处于可执行状态, 在这个状态下的进程要么正在被CPU执行, 要么在等待执行(CPU被其他进程占用的情况下).
-* `TASK_INTERRUPTIBLE (可中断等待)` -- 进程处于等待状态, 其等待某些条件成立或者接收到某些信号, 进程会被唤醒变为运行状态.
+* `TASK_INTERRUPTIBLE (可中断等待)` -- 进程处于等待状态, 其在等待某些条件成立或者接收到某些信号, 进程会被唤醒变为运行状态.
+* `TASK_UNINTERRUPTIBLE (不可中断等待)` -- 进程处于等待状态, 其在等待某些条件成立, 进程会被唤醒变为运行状态, 但不能被信号唤醒.
+* `TASK_TRACED (被追踪)` -- 进程处于被追踪状态, 例如通过ptrace命令对进程进行调试.
+* `TASK_STOPPED (停止)` -- 进程处于停止状态, 进程不能被执行. 一般接收到SIGSTOP, SIGTSTP, SIGTTIN, SIGTTOU信号进程会变成TASK_STOPPED状态.
