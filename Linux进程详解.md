@@ -105,13 +105,13 @@ int copy_thread(int nr, unsigned long clone_flags, unsigned long esp,
 {
 	struct pt_regs * childregs;
 
-	// 指向栈顶
+	// 指向栈顶(见图2)
 	childregs = ((struct pt_regs *) (THREAD_SIZE + (unsigned long) p)) - 1;
 	struct_cpy(childregs, regs);  // 复制父进程的栈信息
 	childregs->eax = 0;   // 这个是子进程调用fork()之后的返回值, 也就是0
 	childregs->esp = esp; // 设置新的栈空间
 
-	p->thread.esp = (unsigned long) childregs;      // 子进程用户空间栈地址
+	p->thread.esp = (unsigned long) childregs;      // 子进程当前的栈地址, 调用switch_to()的时候esp设置为这个地址
 	p->thread.esp0 = (unsigned long) (childregs+1); // 子进程内核空间栈地址
 
 	p->thread.eip = (unsigned long) ret_from_fork;  // 子进程将要执行的代码地址
