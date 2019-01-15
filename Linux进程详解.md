@@ -73,3 +73,56 @@ asmlinkage int sys_fork(struct pt_regs regs)
 	return do_fork(SIGCHLD, regs.esp, &regs, 0);
 }
 ```
+do_fork()主要的工作是申请一个进程描述符, 然后初始化进程描述符的各个字段,  包括调用 copy_files() 函数复制打开的文件,  调用 copy_sighand() 函数复制信号处理函数, 调用 copy_mm() 函数复制进程虚拟内存空间, 调用 copy_namespace() 函数复制命名空间. 代码如下:
+```c
+int do_fork(unsigned long clone_flags, unsigned long stack_start,
+	    struct pt_regs *regs, unsigned long stack_size)
+{
+	...
+	p = alloc_task_struct(); // 申请进程描述符
+	...
+	if (copy_files(clone_flags, p))
+		goto bad_fork_cleanup;
+	if (copy_fs(clone_flags, p))
+		goto bad_fork_cleanup_files;
+	if (copy_sighand(clone_flags, p))
+		goto bad_fork_cleanup_fs;
+	if (copy_mm(clone_flags, p))
+		goto bad_fork_cleanup_sighand;
+	if (copy_namespace(clone_flags, p))
+		goto bad_fork_cleanup_mm;
+	retval = copy_thread(0, clone_flags, stack_start, stack_size, p, regs);
+	...
+	wake_up_process(p);
+	...
+}
+```
+值得注意的是do_fork() 还调用了 copy_thread() 这个函数, copy_thread()这个函数主要用于设置进程的CPU执行上下文 `struct thread_struct` 结构.  代码如下:
+```cpp
+int copy_thread(int nr, unsigned long clone_flags, unsigned long esp,
+	unsigned long unused,
+	struct task_struct * p, struct pt_regs * regs)
+{
+	struct pt_regs * childregs;
+
+	// 指向栈顶
+	childregs = ((struct pt_regs *) (THREAD_SIZE + (unsigned long) p)) - 1;
+	struct_cpy(childregs, regs);  // 复制父进程的栈信息
+	childregs->eax = 0;   // 这个是子进程调用fork()之后的返回值, 也就是0
+	childregs->esp = esp; // 设置新的栈空间
+
+	p->thread.esp = (unsigned long) childregs;      // 子进程用户空间栈地址
+	p->thread.esp0 = (unsigned long) (childregs+1); // 子进程内核空间栈地址
+
+	p->thread.eip = (unsigned long) ret_from_fork;  // 子进程将要执行的代码地址
+
+	savesegment(fs,p->thread.fs);
+	savesegment(gs,p->thread.gs);
+
+	unlazy_fpu(current);
+	struct_cpy(&p->thread.i387, &current->thread.i387);
+
+	return 0;
+}
+```
+do_fork() 函数最后调用 wake_up_process() 函数唤醒子进程, 让子进程进入运行状态.
