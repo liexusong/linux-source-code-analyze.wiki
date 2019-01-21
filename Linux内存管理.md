@@ -120,4 +120,4 @@ typedef struct pglist_data {
 就是说在Linux系统中, 内存管理的最顶层是 `内存节点(pglist_data)`, 接着是 `内存管理区(zone_struct)`, 最后才到 `内存页(page)`. 三者的关系如下图:
 ![](https://raw.githubusercontent.com/liexusong/myblog/master/images/memory_zone.gif)
 
-所以Linux分配内存时首先找到合适的内存节点, 然后在内存节点管理的内存区中分配指定数量的内存页.
+所以Linux分配内存时首先找到合适的内存节点, 然后再根据需要哪个区域(DMA, NORMAL或者HIGHMEM)的内存到对应的内存区中分配(伙伴系统算法)指定数量的内存页.
