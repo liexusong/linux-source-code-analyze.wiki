@@ -56,3 +56,5 @@ void __init free_area_init(unsigned long *zones_size)
 }
 ```
 free_area_init()函数会在系统初始化时被调用, 初始化mem_map的过程首先是计算系统中有多少个内存页 `totalpages`, 然后通过alloc_bootmem_node()分配page结构数组.
+
+除了page结构外, Linux还根据内存不同的用途划分为不同的内存区域, 主要分为3个内存区域: `ZONE_DMA`, `ZONE_NORMAL` 和 `ZONE_HIGHMEM`.
