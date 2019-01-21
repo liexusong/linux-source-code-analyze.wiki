@@ -62,6 +62,8 @@ free_area_init()函数会在系统初始化时被调用, 初始化mem_map的过�
 
 Linux使用 `zone_struct` 结构体来管理不同的内存区域, 其定义如下:
 ```cpp
+#define MAX_ORDER 10
+
 typedef struct free_area_struct {
     struct list_head    free_list;
     unsigned int        *map;
