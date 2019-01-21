@@ -117,4 +117,5 @@ typedef struct pglist_data {
     struct pglist_data *node_next;
 } pg_data_t;
 ```
-就是说在Linux中, 内存管理的最顶层是 `内存节点(pglist_data)`, 接着是 `内存管理区(zone_struct)`.
+就是说在Linux中, 内存管理的最顶层是 `内存节点(pglist_data)`, 接着是 `内存管理区(zone_struct)`, 最后才到 `内存页(page)`. 三者的关系如下图:
+![](https://raw.githubusercontent.com/liexusong/myblog/master/images/memory_zone.gif)
