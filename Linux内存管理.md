@@ -100,4 +100,20 @@ typedef struct zone_struct {
     struct page          *zone_mem_map;
 } zone_t;
 ```
-在介绍内存管理区之前先介绍一下 `内存节点(struct pglist_data)`, 现代计算机存储架构可分为: `非一致性内存架构(NUMA)` 和 `一致性内存架构(UMA)`. UMA是指介质均匀的(访问速度一致), 地址连续的存储架构. 对于这种内存架构, 系统访问任何内存地址的速度都是一样的. 但对于现代SMP(对称多处理器)架构的系统, UMA内存架构就不太适用, 因为对于多核CPU, 每个核心都有自己的本地内存, 而且访问本地内存的速度要比访问非本地内存的速度快很多, 像这种有多个不同介质和访问效率的内存架构叫NUMA.
+在介绍内存管理区之前先介绍一下 `内存节点(struct pglist_data)`, 现代计算机存储架构可分为: `非一致性内存架构(NUMA)` 和 `一致性内存架构(UMA)`. UMA是指介质均匀的(访问速度一致), 地址连续的存储架构. 对于这种内存架构, 系统访问任何内存地址的速度都是一样的. 但对于现代SMP(对称多处理器)架构的系统, UMA内存架构就不太适用, 因为对于多核CPU, 每个核心都有自己的本地内存, 而且访问本地内存的速度要比访问非本地内存的速度快很多, 像这种有多种不同介质和访问速度的内存架构叫NUMA.
+
+在NUMA内存架构中, Linux定义了一个pglist_data的结构体来管理不同介质和访问速度的内存节点. 定义如下:
+```cpp
+typedef struct pglist_data {
+    zone_t node_zones[MAX_NR_ZONES];
+    zonelist_t node_zonelists[NR_GFPINDEX];
+    struct page *node_mem_map;
+    unsigned long *valid_addr_bitmap;
+    struct bootmem_data *bdata;
+    unsigned long node_start_paddr;
+    unsigned long node_start_mapnr;
+    unsigned long node_size;
+    int node_id;
+    struct pglist_data *node_next;
+} pg_data_t;
+```
