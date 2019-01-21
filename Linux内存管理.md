@@ -58,3 +58,37 @@ void __init free_area_init(unsigned long *zones_size)
 free_area_init()函数会在系统初始化时被调用, 初始化mem_map的过程首先是计算系统中有多少个内存页 `totalpages`, 然后通过alloc_bootmem_node()分配page结构数组.
 
 除了使用page结构管理内存外, Linux还根据不同的用途把内存划分为不同的区域, 主要分为3个内存区域: `ZONE_DMA`, `ZONE_NORMAL` 和 `ZONE_HIGHMEM`. ZONE_DMA是 `小于等于16MB` 的内存地址, 而ZONE_NORMAL是 `大于ZONE_DMA小于等于896MB` 的内存地址, ZONE_HIGHMEM则是 `大于896MB` 的内存地址.
+
+Linux使用 `zone_struct` 结构体来管理不同的内存区域, 其定义如下:
+```cpp
+typedef struct zone_struct {
+    /*
+     * Commonly accessed fields:
+     */
+    spinlock_t           lock;
+    unsigned long        offset; // 表示当前区在mem_map中的起始页面号
+    unsigned long        free_pages;
+    unsigned long        inactive_clean_pages;
+    unsigned long        inactive_dirty_pages;
+    unsigned long        pages_min, pages_low, pages_high;
+
+    /*
+     * free areas of different sizes
+     */
+    struct list_head    inactive_clean_list;
+    free_area_t         free_area[MAX_ORDER]; // 用于伙伴分配算法
+
+    /*
+     * rarely used fields:
+     */
+    char                *name;
+    unsigned long        size;
+    /*
+     * Discontig memory support fields.
+     */
+    struct pglist_data   *zone_pgdat;
+    unsigned long        zone_start_paddr;
+    unsigned long        zone_start_mapnr;
+    struct page          *zone_mem_map;
+} zone_t;
+```
