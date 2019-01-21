@@ -17,4 +17,36 @@ typedef struct page {
     struct zone_struct *zone;
 } mem_map_t;
 ```
-每一个物理内存页都有一个对应的page结构来与之对应, Linux在初始化时会根据物理内存的大小分配对应的个数的page结构数组, 然后保存在mem_map全局变量中. 
+每一个物理内存页都有一个对应的page结构来与之对应, Linux在初始化时会根据物理内存的大小分配对应的个数的page结构数组, 然后保存在mem_map全局变量中. mem_map变量的初始化如下:
+```cpp
+void __init free_area_init_core(int nid, pg_data_t *pgdat, struct page **gmap,
+    unsigned long *zones_size, unsigned long zone_start_paddr,
+    unsigned long *zholes_size, struct page *lmem_map)
+{
+    ...
+    totalpages = 0;
+    for (i = 0; i < MAX_NR_ZONES; i++) {
+        unsigned long size = zones_size[i];
+        totalpages += size;
+    }
+    realtotalpages = totalpages;
+    if (zholes_size)
+        for (i = 0; i < MAX_NR_ZONES; i++)
+            realtotalpages -= zholes_size[i];
+    ...
+    /*
+     * Some architectures (with lots of mem and discontinous memory
+     * maps) have to search for a good mem_map area:
+     * For discontigmem, the conceptual mem map array starts from
+     * PAGE_OFFSET, we need to align the actual array onto a mem map
+     * boundary, so that MAP_NR works.
+     */
+    map_size = (totalpages + 1)*sizeof(struct page);
+    if (lmem_map == (struct page *)0) {
+        lmem_map = (struct page *) alloc_bootmem_node(pgdat, map_size);
+        lmem_map = (struct page *)(PAGE_OFFSET +
+            MAP_ALIGN((unsigned long)lmem_map - PAGE_OFFSET));
+    }
+    ...
+}
+```
