@@ -17,3 +17,4 @@ typedef struct page {
     struct zone_struct *zone;
 } mem_map_t;
 ```
+每一个物理内存页都有一个对应的page结构来与之对应, Linux在初始化时会根据物理内存的大小分配对应的个数的page结构数组, 然后保存在mem_map全局变量中. 
