@@ -123,3 +123,5 @@ typedef struct pglist_data {
 ![](https://raw.githubusercontent.com/liexusong/myblog/master/images/memory_zone.gif)
 
 所以Linux分配内存时首先找到合适的内存节点, 然后再到指定的内存区(DMA, NORMAL或者HIGHMEM)中分配一定数量的内存页. 由于内存区分配内存时使用的是伙伴系统算法, 所以分配出来的内存页物理地址一定是连续的.
+
+### 物理内存页分配
