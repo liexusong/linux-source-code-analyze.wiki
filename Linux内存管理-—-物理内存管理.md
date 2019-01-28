@@ -129,6 +129,8 @@ Linux内核使用 `alloc_pages()` 函数来进行分配物理内存页，alloc_p
 ```cpp
 struct page * alloc_pages(int gfp_mask, unsigned long order);
 ```
+参数 `gfp_mask` 是分配策略, 而 `order` 是分配 `1<<order` 个页面.
+
 Linux内核有UMA和NUMA两个版本的alloc_pages(), 为了简单起见, 我们直接选用UMA版本的, 因为UMA只有一个内存节点. 我们先来看看UMA版本的alloc_pages()源码:
 ```cpp
 static inline struct page * alloc_pages(int gfp_mask, unsigned long order)
@@ -141,3 +143,4 @@ static inline struct page * alloc_pages(int gfp_mask, unsigned long order)
 	return __alloc_pages(contig_page_data.node_zonelists+(gfp_mask), order);
 }
 ```
+由于UMA架构的系统只有一个内存节点 `contig_page_data`, 
