@@ -133,6 +133,9 @@ struct page * alloc_pages(int gfp_mask, unsigned long order);
 
 Linux内核有UMA和NUMA两个版本的alloc_pages(), 为了简单起见, 我们直接选用UMA版本的, 因为UMA只有一个内存节点. 我们先来看看UMA版本的alloc_pages()源码:
 ```cpp
+static bootmem_data_t contig_bootmem_data;
+pg_data_t contig_page_data = { bdata: &contig_bootmem_data };
+
 static inline struct page * alloc_pages(int gfp_mask, unsigned long order)
 {
 	/*
@@ -143,4 +146,27 @@ static inline struct page * alloc_pages(int gfp_mask, unsigned long order)
 	return __alloc_pages(contig_page_data.node_zonelists+(gfp_mask), order);
 }
 ```
-UMA架构的系统只有一个内存节点, Linux使用变量 `contig_page_data` 存储. 前面我们介绍过 `struct pglist_data` 结构, `node_zonelists` 字段是不同的分配策略的数组.
+UMA架构的系统只有一个内存节点, Linux使用变量 `contig_page_data` 来存储. 前面我们介绍过 `struct pglist_data` 结构, `node_zonelists` 字段是不同的分配策略的数组, 可以通过数组的下标来指定分配策略. Linux内核定义的分配策略下标有以下几种:
+```cpp
+// 标志位
+#define __GFP_WAIT	0x01
+#define __GFP_HIGH	0x02
+#define __GFP_IO	0x04
+#define __GFP_DMA	0x08
+#ifdef CONFIG_HIGHMEM
+#define __GFP_HIGHMEM	0x10
+#else
+#define __GFP_HIGHMEM	0x0 /* noop */
+#endif
+
+// 分配策略
+#define GFP_BUFFER	(__GFP_HIGH | __GFP_WAIT)
+#define GFP_ATOMIC	(__GFP_HIGH)
+#define GFP_USER	(__GFP_WAIT | __GFP_IO)
+#define GFP_HIGHUSER	(__GFP_WAIT | __GFP_IO | __GFP_HIGHMEM)
+#define GFP_KERNEL	(__GFP_HIGH | __GFP_WAIT | __GFP_IO)
+#define GFP_NFS		(__GFP_HIGH | __GFP_WAIT | __GFP_IO)
+#define GFP_KSWAPD	(__GFP_IO)
+#define GFP_DMA		__GFP_DMA
+#define GFP_HIGHMEM	__GFP_HIGHMEM
+```
