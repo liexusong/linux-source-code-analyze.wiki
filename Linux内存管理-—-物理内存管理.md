@@ -287,3 +287,16 @@ try_again:
 		return page;
 ```
 如果所有的内存管理区都没有足够的空闲页面, 那么就调用 `__alloc_pages_limit()` 函数来分配, 这个函数主要是把分配内存时的条件放宽一些, 这样就更容易分配到内存页.
+```cpp
+	wakeup_kswapd(0);
+	if (gfp_mask & __GFP_WAIT) {
+		__set_current_state(TASK_RUNNING);
+		current->policy |= SCHED_YIELD;
+		schedule();
+	}
+
+	page = __alloc_pages_limit(zonelist, order, PAGES_MIN, direct_reclaim);
+	if (page)
+		return page;
+```
+经过一番努力还是不能申请到内存页, 那么唤醒 `kswapd` 内核线程. 如果申请内存的进程设置了可以阻塞的标志, 那么就先让出CPU, 让 `kswapd` 内核线程先回收一些内存页. 接着接续调用 `__alloc_pages_limit()` 尝试申请内存页.
