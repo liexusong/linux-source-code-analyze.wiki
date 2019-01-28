@@ -299,7 +299,7 @@ try_again:
 	if (page)
 		return page;
 ```
-经过一番努力还是不能申请到内存页, 那么唤醒 `kswapd` 内核线程. 如果申请内存的进程设置了可以阻塞的标志, 那么就先让出CPU, 让 `kswapd` 内核线程先回收一些内存页. 接着接续调用 `__alloc_pages_limit()` 尝试申请内存页.
+经过一番努力还是不能申请到内存页, 那么唤醒 `kswapd` 内核线程. 如果申请内存的进程设置了可以阻塞的标志, 那么就先让出CPU, 让 `kswapd` 内核线程先回收一些内存页. 接着接续调用 `__alloc_pages_limit()` 尝试申请内存页, 如果成功直接返回.
 ```cpp
 	if (!(current->flags & PF_MEMALLOC)) {
 		if (order > 0 && (gfp_mask & __GFP_WAIT)) {
@@ -328,4 +328,20 @@ try_again:
 				}
 			}
 		}
+```
+上面的过程说明当进程可以阻塞的时候, 可以调用 `page_launder()` 函数来把一些脏页面写到磁盘, 再尝试申请内存页.
+```cpp
+		if ((gfp_mask & (__GFP_WAIT|__GFP_IO)) == (__GFP_WAIT|__GFP_IO)) {
+			wakeup_kswapd(1);
+			memory_pressure++;
+			if (!order)
+				goto try_again;
+		} else if (gfp_mask & __GFP_WAIT) {
+			try_to_free_pages(gfp_mask);
+			memory_pressure++;
+			if (!order)
+				goto try_again;
+		}
+
+	}
 ```
