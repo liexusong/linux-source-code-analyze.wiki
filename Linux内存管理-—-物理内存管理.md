@@ -345,3 +345,4 @@ try_again:
 
 	}
 ```
+如果 gfp_mask 设置了 `(__GFP_WAIT|__GFP_IO)` 标志, 那么就唤醒 `kswapd` 内核线程, 并等待其执行完毕. 如果只设置了 `__GFP_WAIT` 标志, 那么就调用 `try_to_free_pages()` 尝试释放一些内存页.
