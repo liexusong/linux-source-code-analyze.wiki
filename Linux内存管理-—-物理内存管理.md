@@ -276,4 +276,14 @@ try_again:
 		}
 	}
 ```
-然后开始遍历内存节点中的内存管理区, 如果某个内存管理区的空闲内存页足够, 那么调用 `rmqueue()` 从内存管理区的空闲页面队列中分配内存页, 如果成功了就直接返回申请到的内存页. 如果内存管理区的空闲内存页小于最低水位时, 那么就唤醒 `kreclaimd` 内核线程释放内存管理区一些非活跃的并且干净的内存页给系统.
+然后开始遍历内存节点中的内存管理区, 如果某个内存管理区的空闲内存页足够, 那么调用 `rmqueue()` (使用伙伴系统算法分配, 下面会介绍)从内存管理区的空闲页面队列中分配内存页, 如果成功了就直接返回申请到的内存页. 如果内存管理区的空闲内存页小于最低水位时, 那么就唤醒 `kreclaimd` 内核线程释放内存管理区一些非活跃的并且干净的内存页给系统.
+```cpp
+	page = __alloc_pages_limit(zonelist, order, PAGES_HIGH, direct_reclaim);
+	if (page)
+		return page;
+
+	page = __alloc_pages_limit(zonelist, order, PAGES_LOW, direct_reclaim);
+	if (page)
+		return page;
+```
+如果所有的内存管理区都没有足够的空闲页面, 那么就调用 `__alloc_pages_limit()` 函数来分配, 这个函数主要是把分配内存时的条件放宽一些, 这样就更容易分配到内存页.
