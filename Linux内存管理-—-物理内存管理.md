@@ -224,4 +224,23 @@ static inline void build_zonelists(pg_data_t *pgdat)
 	}
 }
 ```
-分配策略的初始化很简单, 就是根据标志位的不同来设置不同的内存管理区.
+分配策略的初始化很简单, 就是根据标志位的不同来为 `zonelist` 添加不同的内存管理区.
+
+现在回头来看看 `__alloc_pages()` 函数的实现, 由于这个函数比较长, 所以我们分段开看:
+```cpp
+struct page * __alloc_pages(zonelist_t *zonelist, unsigned long order)
+{
+	zone_t **zone;
+	int direct_reclaim = 0;
+	unsigned int gfp_mask = zonelist->gfp_mask;
+	struct page * page;
+
+	memory_pressure++;
+
+	if (order == 0 && (gfp_mask & __GFP_WAIT) &&
+			!(current->flags & PF_MEMALLOC))
+		direct_reclaim = 1;  // 是否申请单个内存页
+
+	if (inactive_shortage() > inactive_target / 2 && free_shortage())
+		wakeup_kswapd(0);
+```
