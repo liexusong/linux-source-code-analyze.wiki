@@ -238,9 +238,10 @@ struct page * __alloc_pages(zonelist_t *zonelist, unsigned long order)
 	memory_pressure++;
 
 	if (order == 0 && (gfp_mask & __GFP_WAIT) &&
-			!(current->flags & PF_MEMALLOC))
-		direct_reclaim = 1;  // 是否申请单个内存页
+		!(current->flags & PF_MEMALLOC))
+		direct_reclaim = 1;  // 是否申请单个内存页并且可以阻塞的
 
 	if (inactive_shortage() > inactive_target / 2 && free_shortage())
 		wakeup_kswapd(0);
 ```
+上面的代码首先判断是否申请单个内存页, 并且可以阻塞当前进程, 如果都满足, 就把 `direct_reclaim` 变量设置为1. 然后判断物理内存页使用是否达到某个水位, 如果达到了就调用 `wakeup_kswapd()` 唤起kswapd内核线程进行回收一些物理内存页.
