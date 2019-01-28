@@ -171,3 +171,54 @@ UMA架构的系统只有一个内存节点, Linux使用变量 `contig_page_data`
 #define GFP_HIGHMEM	__GFP_HIGHMEM
 ```
 有个疑问是, 按这种分配策略的组合来看最多也只有16种, 但是Linux定义了 `node_zonelists` 数组的大小是128, 为什么要定义这么大呢? 难道是为了以后扩展?
+
+我们在来看看怎么初始化一个内存节点中的分配策略, 分配策略的初始化是在 `build_zonelists()` 函数中完成:
+```cpp
+#define NR_GFPINDEX	0x100
+
+static inline void build_zonelists(pg_data_t *pgdat)
+{
+	int i, j, k;
+
+	for (i = 0; i < NR_GFPINDEX; i++) {
+		zonelist_t *zonelist;
+		zone_t *zone;
+
+		zonelist = pgdat->node_zonelists + i;
+		memset(zonelist, 0, sizeof(*zonelist));
+
+		zonelist->gfp_mask = i;
+		j = 0;
+		k = ZONE_NORMAL;
+		if (i & __GFP_HIGHMEM)
+			k = ZONE_HIGHMEM;
+		if (i & __GFP_DMA)
+			k = ZONE_DMA;
+
+		switch (k) {
+			default:
+				BUG();
+			/*
+			 * fallthrough:
+			 */
+			case ZONE_HIGHMEM:
+				zone = pgdat->node_zones + ZONE_HIGHMEM;
+				if (zone->size) {
+#ifndef CONFIG_HIGHMEM
+					BUG();
+#endif
+					zonelist->zones[j++] = zone;
+				}
+			case ZONE_NORMAL:
+				zone = pgdat->node_zones + ZONE_NORMAL;
+				if (zone->size)
+					zonelist->zones[j++] = zone;
+			case ZONE_DMA:
+				zone = pgdat->node_zones + ZONE_DMA;
+				if (zone->size)
+					zonelist->zones[j++] = zone;
+		}
+		zonelist->zones[j++] = NULL;
+	}
+}
+```
