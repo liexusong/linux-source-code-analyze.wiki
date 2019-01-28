@@ -346,3 +346,30 @@ try_again:
 	}
 ```
 如果 gfp_mask 设置了 `(__GFP_WAIT|__GFP_IO)` 标志, 那么就唤醒 `kswapd` 内核线程, 并等待其执行完毕. 如果只设置了 `__GFP_WAIT` 标志, 那么就调用 `try_to_free_pages()` 尝试释放一些内存页.
+```cpp
+	zone = zonelist->zones;
+	for (;;) {
+		zone_t *z = *(zone++);
+		struct page * page = NULL;
+		if (!z)
+			break;
+		if (!z->size)
+			BUG();
+
+		if (direct_reclaim) {
+			page = reclaim_page(z);
+			if (page)
+				return page;
+		}
+
+		/* XXX: is pages_min/4 a good amount to reserve for this? */
+		if (z->free_pages < z->pages_min / 4 &&
+				!(current->flags & PF_MEMALLOC))
+			continue;
+		page = rmqueue(z, order);
+		if (page)
+			return page;
+	}
+	return NULL;
+```
+最后尝试申请内存页, 如果进程设置了 `PF_MEMALLOC` 标志, 并且内存管理区空闲内存页大于最低水位的四分之一, 那么还是尝试调用 `rmqueue()` 来说申请内存页. 如果都失败的话, 那么只能返回NULL了.
