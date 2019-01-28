@@ -300,3 +300,32 @@ try_again:
 		return page;
 ```
 经过一番努力还是不能申请到内存页, 那么唤醒 `kswapd` 内核线程. 如果申请内存的进程设置了可以阻塞的标志, 那么就先让出CPU, 让 `kswapd` 内核线程先回收一些内存页. 接着接续调用 `__alloc_pages_limit()` 尝试申请内存页.
+```cpp
+	if (!(current->flags & PF_MEMALLOC)) {
+		if (order > 0 && (gfp_mask & __GFP_WAIT)) {
+			zone = zonelist->zones;
+			/* First, clean some dirty pages. */
+			current->flags |= PF_MEMALLOC;
+			page_launder(gfp_mask, 1);
+			current->flags &= ~PF_MEMALLOC;
+			for (;;) {
+				zone_t *z = *(zone++);
+				if (!z)
+					break;
+				if (!z->size)
+					continue;
+				while (z->inactive_clean_pages) {
+					struct page * page;
+					/* Move one page to the free list. */
+					page = reclaim_page(z);
+					if (!page)
+						break;
+					__free_page(page);
+					/* Try if the allocation succeeds. */
+					page = rmqueue(z, order);
+					if (page)
+						return page;
+				}
+			}
+		}
+```
