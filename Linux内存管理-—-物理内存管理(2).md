@@ -44,3 +44,4 @@ static struct page * rmqueue(zone_t *zone, unsigned long order)
 	return NULL;
 }
 ```
+参数 `zone` 是内存管理区, 而 `order` 是要分配 `1<<order` 个内存页.
