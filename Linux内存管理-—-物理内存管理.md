@@ -271,8 +271,9 @@ try_again:
 			if (page)
 				return page;
 		} else if (z->free_pages < z->pages_min &&
-					waitqueue_active(&kreclaimd_wait)) {
-				wake_up_interruptible(&kreclaimd_wait);
+			waitqueue_active(&kreclaimd_wait)) {
+			wake_up_interruptible(&kreclaimd_wait);
 		}
 	}
 ```
+然后开始遍历内存节点中的内存管理区, 如果某个内存管理区的空闲内存页足够, 那么调用 `rmqueue()` 从内存管理区的空闲页面队列中分配内存页, 如果成功了就直接返回申请到的内存页. 如果内存管理区的空闲内存页小于最低水位时, 那么就唤醒 `kreclaimd` 内核线程释放内存管理区一些非活跃的并且干净的内存页给系统.
