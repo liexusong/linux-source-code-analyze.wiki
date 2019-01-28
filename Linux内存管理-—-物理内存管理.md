@@ -106,6 +106,8 @@ typedef struct zone_struct {
 
 在NUMA内存架构中, Linux定义了一个 `pglist_data` 的结构体来管理不同介质和访问速度的内存节点. 定义如下:
 ```cpp
+#define NR_GFPINDEX	0x100
+
 typedef struct pglist_data {
     zone_t node_zones[MAX_NR_ZONES];
     zonelist_t node_zonelists[NR_GFPINDEX];
@@ -170,7 +172,7 @@ UMA架构的系统只有一个内存节点, Linux使用变量 `contig_page_data`
 #define GFP_DMA		__GFP_DMA
 #define GFP_HIGHMEM	__GFP_HIGHMEM
 ```
-有个疑问是, 按这种分配策略的组合来看最多也只有16种, 但是Linux定义了 `node_zonelists` 数组的大小是256, 为什么要定义这么大呢? 难道是为了以后扩展?
+有个疑问是, 按这种分配策略的组合来看最多也只有16种, 但是Linux定义了 `node_zonelists` 数组的大小是256, 所以下标15以后的分配策略是永远都不会访问到的. Linux为什么要定义这么大数组呢, 难道是为了以后扩展?
 
 我们在来看看怎么初始化一个内存节点中的分配策略, 分配策略的初始化是在 `build_zonelists()` 函数中完成:
 ```cpp
