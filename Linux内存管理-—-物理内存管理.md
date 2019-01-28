@@ -125,7 +125,19 @@ typedef struct pglist_data {
 所以Linux分配内存时首先找到合适的内存节点, 然后再到指定的内存区(DMA, NORMAL或者HIGHMEM)中分配一定数量的内存页. 由于内存区分配内存时使用的是伙伴系统算法, 所以分配出来的内存页物理地址一定是连续的.
 
 ### 物理内存页分配
-Linux内核使用alloc_pages()函数来进行分配物理内存页，alloc_pages()函数的原型如下：
+Linux内核使用 `alloc_pages()` 函数来进行分配物理内存页，alloc_pages()函数的原型如下：
 ```cpp
 struct page * alloc_pages(int gfp_mask, unsigned long order);
+```
+Linux内核有UMA和NUMA两个版本的alloc_pages(), 为了简单起见, 我们直接选用UMA版本的, 因为UMA只有一个内存节点. 我们先来看看UMA版本的alloc_pages()源码:
+```cpp
+static inline struct page * alloc_pages(int gfp_mask, unsigned long order)
+{
+	/*
+	 * Gets optimized away by the compiler.
+	 */
+	if (order >= MAX_ORDER)
+		return NULL;
+	return __alloc_pages(contig_page_data.node_zonelists+(gfp_mask), order);
+}
 ```
