@@ -241,7 +241,38 @@ struct page * __alloc_pages(zonelist_t *zonelist, unsigned long order)
 		!(current->flags & PF_MEMALLOC))
 		direct_reclaim = 1;  // 是否申请单个内存页并且可以阻塞的
 
+	// 可用物理内存页是否足够
 	if (inactive_shortage() > inactive_target / 2 && free_shortage())
 		wakeup_kswapd(0);
+	// 脏页面是否过多
+	else if (free_shortage() && nr_inactive_dirty_pages > free_shortage()
+			&& nr_inactive_dirty_pages >= freepages.high)
+		wakeup_bdflush(0);
 ```
-上面的代码首先判断是否申请单个内存页, 并且可以阻塞当前进程, 如果都满足, 就把 `direct_reclaim` 变量设置为1. 然后判断物理内存页使用是否达到某个水位, 如果达到了就调用 `wakeup_kswapd()` 唤起kswapd内核线程进行回收一些物理内存页.
+上面的代码首先判断是否申请单个内存页, 并且可以阻塞当前进程, 如果都满足, 就把 `direct_reclaim` 变量设置为1. 然后判断可用物理内存页是否足够, 如果不足就调用 `wakeup_kswapd()` 唤起kswapd内核线程进行回收一些物理内存页. 另外, 如果可用物理内存页不足时还需要判断非活跃脏页面是否超过一定的数量, 如果超过了就调用 `wakeup_bdflush()` 唤醒 `bdflush` 内核线程, 把脏页面写到磁盘中.
+```cpp
+try_again:
+	/*
+	 * First, see if we have any zones with lots of free memory.
+	 *
+	 * We allocate free memory first because it doesn't contain
+	 * any data ... DUH!
+	 */
+	zone = zonelist->zones;
+	for (;;) {
+		zone_t *z = *(zone++);
+		if (!z)
+			break;
+		if (!z->size)
+			BUG();
+
+		if (z->free_pages >= z->pages_low) {
+			page = rmqueue(z, order);
+			if (page)
+				return page;
+		} else if (z->free_pages < z->pages_min &&
+					waitqueue_active(&kreclaimd_wait)) {
+				wake_up_interruptible(&kreclaimd_wait);
+		}
+	}
+```
