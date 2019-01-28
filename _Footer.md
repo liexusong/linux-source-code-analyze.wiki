@@ -1,1 +1,1 @@
-Copyright(c) Jayden.Lie
+Copyright &right; Jayden.Lie
