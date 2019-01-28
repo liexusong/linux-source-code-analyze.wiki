@@ -1,1 +1,1 @@
-Power by Jayden.Lie
+Copyright(c) Jayden.Lie
