@@ -170,3 +170,4 @@ UMA架构的系统只有一个内存节点, Linux使用变量 `contig_page_data`
 #define GFP_DMA		__GFP_DMA
 #define GFP_HIGHMEM	__GFP_HIGHMEM
 ```
+有个疑问是, 按这种分配策略的组合来看最多也只有16种, 但是Linux定义了 `node_zonelists` 数组的大小是128, 为什么要定义这么大呢? 难道是为了以后扩展?
