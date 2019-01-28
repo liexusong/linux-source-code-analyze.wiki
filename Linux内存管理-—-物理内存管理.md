@@ -143,4 +143,4 @@ static inline struct page * alloc_pages(int gfp_mask, unsigned long order)
 	return __alloc_pages(contig_page_data.node_zonelists+(gfp_mask), order);
 }
 ```
-由于UMA架构的系统只有一个内存节点 `contig_page_data`, 
+UMA架构的系统只有一个内存节点, Linux使用变量 `contig_page_data` 存储. 前面我们介绍过 `struct pglist_data` 结构, `node_zonelists` 字段是不同的分配策略的数组.
