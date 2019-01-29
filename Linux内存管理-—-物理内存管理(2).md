@@ -1,7 +1,7 @@
 ### 伙伴系统分配算法
 在上一节, 我们介绍了Linux内核怎么管理系统中的物理内存. 但有时候内核需要分配一些物理内存地址也连续的内存页, 所以Linux使用了 `伙伴系统分配算法` 来管理系统中的物理内存页.
 
-上一节说过, 内核使用 `alloc_pages()` 函数来分配内存页的, 而 `alloc_pages()` 函数最终会调用 `rmqueue()` 函数来分配, `rmqueue()` 函数原型如下:
+上一节说过, 内核使用 `alloc_pages()` 函数来分配内存页, 而 `alloc_pages()` 函数最终会调用 `rmqueue()` 函数来分配, `rmqueue()` 函数原型如下:
 ```cpp
 static struct page * rmqueue(zone_t *zone, unsigned long order);
 ```
