@@ -23,6 +23,8 @@ if (i & 1) {
 
 上一节我们介绍过内存管理区数据结构 `struct zone_struct`, 在内存管理区数据结构中有个名为 `free_area` 类型为 `free_area_t` 的字段, 他的作用就是用来管理内存管理区内的空闲物理内存页. 定义如下:
 ```cpp
+#define MAX_ORDER 10
+
 typedef struct free_area_struct {
 	struct list_head	free_list;
 	unsigned int		*map;
