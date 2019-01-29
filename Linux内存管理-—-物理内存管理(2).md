@@ -20,3 +20,17 @@ if (i & 1) {
 那么知道一个内存页的伙伴页面有什么用呢? 答案是为了合并为更大的内存页, 例如把两个单位为1的伙伴内存页合并成为一个单位为2的内存页(这时应该称为内存块), 把两个单位为2的伙伴内存块合并为单位为4的内存块, 以此类推.
 
 所以, 使用伙伴系统算法只能分配 2<sup>order</sup> (order为0,1,2,3...)个页面. 那么order是不是无限大呢? 当然不是, 在Linux内核中, order的最大值是 `10`. 也就是说在内核中, 最大能够申请到一个 2<sup>9</sup> 个页面的内存块.
+
+上一节我们介绍过内存管理区数据结构 `struct zone_struct`, 在内存管理区数据结构中有个名为 `free_area` 类型为 `free_area_t` 的字段, 他的作用就是用来管理内存管理区内的空闲物理内存页. 定义如下:
+```cpp
+typedef struct free_area_struct {
+	struct list_head	free_list;
+	unsigned int		*map;
+} free_area_t;
+
+typedef struct zone_struct {
+	...
+	free_area_t  free_area[MAX_ORDER]; // 用于伙伴分配算法
+	...
+} zone_t;
+```
