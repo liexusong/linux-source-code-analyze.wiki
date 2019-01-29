@@ -5,5 +5,5 @@
 ```cpp
 static struct page * rmqueue(zone_t *zone, unsigned long order);
 ```
-参数 `zone` 是内存管理区, 而 `order` 是要分配 `2<sup>order</sup>` 个内存页. 由于 `rmqueue()` 函数使用了伙伴系统算法, 所以下面先来介绍一下伙伴系统算法的原理.
+参数 `zone` 是内存管理区, 而 `order` 是要分配 2<sup>order</sup> 个内存页. 由于 `rmqueue()` 函数使用了伙伴系统算法, 所以下面先来介绍一下伙伴系统算法的原理.
 
