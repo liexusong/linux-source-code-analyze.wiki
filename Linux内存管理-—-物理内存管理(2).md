@@ -38,4 +38,4 @@ typedef struct zone_struct {
 ```
 `free_area` 是伙伴系统算法的核心, 可以看到 `free_area` 有10个元素, 每个元素都是一个类型为 `free_area_t` 的结构体, `free_area_t` 结构的 `free_list` 字段用于连接有相同页面个数的内存块. `map` 字段是一个位图, 用于记录伙伴内存块的使用情况.
 
-Linux内核使用 `free_area[i]` 管理 2<sup>i</sup> 个内存页面大小的内存块列表, 例如 `free_area[0]` 就是管理1个内存页面大小的内存块(2<sup>0</sup>等于1), `free_area[1]` 管理2个内存页面大小的内存块(2<sup>1</sup>等于2).
+Linux内核使用 `free_area[i]` 管理 2<sup>i</sup> 个内存页面大小的内存块列表. 例如 `free_area[0]` 就是管理1个内存页面大小的内存块(2<sup>0</sup>等于1), 而 `free_area[1]` 则管理2个内存页面大小的内存块(2<sup>1</sup>等于2).
