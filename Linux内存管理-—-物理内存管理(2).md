@@ -41,4 +41,10 @@ typedef struct zone_struct {
 Linux内核使用 `free_area[i]` 管理 2<sup>i</sup> 个内存页面大小的内存块列表. 例如 `free_area[0]` 就是管理1个内存页面大小的内存块(2<sup>0</sup>等于1), 而 `free_area[1]` 则管理2个内存页面大小的内存块(2<sup>1</sup>等于2). 如下图所示:
 ![](https://raw.githubusercontent.com/liexusong/linux-source-code-analyze/master/images/memory_free_list.png)
 
-上一节我们说过, 在管理物理内存页的 `struct page` 结构中有个 `list` 的字段, 内核就是通过这个字段把有着相同个数页面的内存块连成一个链表的.
+上一节我们说过, 在管理物理内存页的 `struct page` 结构中有个 `list` 的字段, 内核就是通过这个字段把有着相同个数页面的内存块连成一个链表的:
+```cpp
+typedef struct page {
+	struct list_head list;
+	...
+} mem_map_t;
+```
