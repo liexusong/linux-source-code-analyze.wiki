@@ -60,6 +60,13 @@ void __init free_area_init_core(int nid, pg_data_t *pgdat, struct page **gmap,
     unsigned long *zholes_size, struct page *lmem_map)
 {
     ...
+    for (j = 0; j < MAX_NR_ZONES; j++) {
+        zone_t *zone = pgdat->node_zones + j;
+        unsigned long mask;
+        unsigned long size, realsize;
+
+        ...
+
         mask = -1; // 32位系统这个值等于0xffffffff
         for (i = 0; i < MAX_ORDER; i++) { // 初始化free_area
             unsigned long bitmap_size;
@@ -74,6 +81,9 @@ void __init free_area_init_core(int nid, pg_data_t *pgdat, struct page **gmap,
             zone->free_area[i].map =
               (unsigned int *) alloc_bootmem_node(pgdat, bitmap_size);
         }
+
+        ...
+    }
     ...
 }
 ```
