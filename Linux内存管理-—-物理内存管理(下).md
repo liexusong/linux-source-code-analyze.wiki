@@ -51,4 +51,29 @@ typedef struct page {
 前面我们说过, 在 `free_area_t` 结构中有个名为 `map` 的字段, `map` 字段是一个位图, 每个位记录着一对伙伴内存块的使用情况. 举个例子, 如果一对伙伴内存块中的某一个内存块在使用, 那么对应的位就为1, 如果两个伙伴内存块都是空闲或者使用, 那么对应的位就为0. 如下图:
 ![](https://raw.githubusercontent.com/liexusong/linux-source-code-analyze/master/images/memory_free_area.jpg)
 
-这样做的原因是: 当释放内存块时, 如果对应的位是1的话, 那么说明另外一个伙伴内存块是空闲状态的, 所以释放当前内存块可以跟其伙伴内存块合并成一个更大的内存块了.
+使用位图来标识伙伴内存块使用情况的原因是: 当释放内存块时, 如果对应的位是1的话, 那么说明另外一个伙伴内存块是空闲状态的, 所以释放当前内存块可以跟其伙伴内存块合并成一个更大的内存块了.
+
+我们来看看内核在初始化内存管理区时怎么初始化空闲内存块链表的, 代码如下:
+```cpp
+void __init free_area_init_core(int nid, pg_data_t *pgdat, struct page **gmap,
+    unsigned long *zones_size, unsigned long zone_start_paddr,
+    unsigned long *zholes_size, struct page *lmem_map)
+{
+    ...
+        mask = -1; // 32位系统这个值等于0xffffffff
+        for (i = 0; i < MAX_ORDER; i++) { // 初始化free_area
+            unsigned long bitmap_size;
+
+            memlist_init(&zone->free_area[i].free_list); // 初始化空闲链表
+            mask += mask; // 这里等于: mask = mask << 1;
+            size = (size + ~mask) & mask; // 用于向上对齐
+            bitmap_size = size >> i;      // 内存块个数
+            bitmap_size = (bitmap_size + 7) >> 3; // 因为一个字节有8个位, 所以要除以8
+            bitmap_size = LONG_ALIGN(bitmap_size);
+            // 申请位图内存
+            zone->free_area[i].map =
+              (unsigned int *) alloc_bootmem_node(pgdat, bitmap_size);
+        }
+    ...
+}
+```
