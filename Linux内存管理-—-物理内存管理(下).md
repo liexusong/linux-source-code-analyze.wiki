@@ -48,3 +48,4 @@ typedef struct page {
 	...
 } mem_map_t;
 ```
+前面我们说过, 在 `free_area_t` 结构中有个 `map` 的字段, `map` 是一个位图, 每个位记录着内存块的使用情况.
