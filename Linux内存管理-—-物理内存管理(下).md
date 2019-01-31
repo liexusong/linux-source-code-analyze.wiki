@@ -50,3 +50,5 @@ typedef struct page {
 ```
 前面我们说过, 在 `free_area_t` 结构中有个名为 `map` 的字段, `map` 字段是一个位图, 每个位记录着一对伙伴内存块的使用情况. 举个例子, 如果一对伙伴内存块中的某一个内存块在使用, 那么对应的位就为1, 如果两个伙伴内存块都是空闲或者使用, 那么对应的位就为0. 如下图:
 ![](https://raw.githubusercontent.com/liexusong/linux-source-code-analyze/master/images/memory_free_area.jpg)
+
+这样做的原因是: 当回收内存块的时候, 然后对应的位是1的话, 那么说明伙伴内存块另外一个是空闲状态的, 所以释放当前伙伴内存块就可以合并成一个更大的内存块了.
