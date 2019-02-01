@@ -94,42 +94,44 @@ void __init free_area_init_core(int nid, pg_data_t *pgdat, struct page **gmap,
 ```cpp
 static struct page * rmqueue(zone_t *zone, unsigned long order)
 {
-	free_area_t * area = zone->free_area + order;
-	unsigned long curr_order = order;
-	struct list_head *head, *curr;
-	unsigned long flags;
-	struct page *page;
+    free_area_t * area = zone->free_area + order; // 获取申请对应大小内存块的空闲列表
+    unsigned long curr_order = order;
+    struct list_head *head, *curr;
+    unsigned long flags;
+    struct page *page;
 
-	spin_lock_irqsave(&zone->lock, flags);
-	do {
-		head = &area->free_list;
-		curr = memlist_next(head);
+    spin_lock_irqsave(&zone->lock, flags);
+    do {
+        head = &area->free_list; // 空闲内存块链表
+        curr = memlist_next(head);
 
-		if (curr != head) {
-			unsigned int index;
+        if (curr != head) { // 如果链表不为空
+            unsigned int index;
 
-			page = memlist_entry(curr, struct page, list); // 当前内存块
-			if (BAD_RANGE(zone,page))
-				BUG();
-			memlist_del(curr);
-			index = (page - mem_map) - zone->offset; // 内存块所在内存管理区的索引
-			MARK_USED(index, curr_order, area);
-			zone->free_pages -= 1 << order;
+            page = memlist_entry(curr, struct page, list); // 当前内存块
+            if (BAD_RANGE(zone,page))
+                BUG();
+            memlist_del(curr);
+            index = (page - mem_map) - zone->offset; // 内存块所在内存管理区的索引
+            MARK_USED(index, curr_order, area); // 标记伙伴标志位为已用
+            zone->free_pages -= 1 << order; // 减去内存块所占用的内存页数
 
-			page = expand(zone, page, index, order, curr_order, area);
-			spin_unlock_irqrestore(&zone->lock, flags);
+            // 把更大的内存块分裂为申请大小的内存块
+            page = expand(zone, page, index, order, curr_order, area);
+            spin_unlock_irqrestore(&zone->lock, flags);
 
-			set_page_count(page, 1);
-			if (BAD_RANGE(zone,page))
-				BUG();
-			DEBUG_ADD_PAGE
-			return page;
-		}
-		curr_order++;
-		area++;
-	} while (curr_order < MAX_ORDER);
-	spin_unlock_irqrestore(&zone->lock, flags);
+            set_page_count(page, 1);
+            if (BAD_RANGE(zone,page))
+                BUG();
+            DEBUG_ADD_PAGE
+            return page;
+        }
+        // 如果在当前空闲链表中没有空闲的内存块, 那么向空间更大的的空闲内存块链表中申请
+        curr_order++; 
+        area++;
+    } while (curr_order < MAX_ORDER);
+    spin_unlock_irqrestore(&zone->lock, flags);
 
-	return NULL;
+    return NULL;
 }
 ```
