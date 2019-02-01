@@ -162,7 +162,7 @@ static inline struct page * expand (zone_t *zone, struct page *page,
 ```
 可以对照上面的思路来分析 `expand()` 函数. 
 
-我们接着来分析内存块的回收, 内存块的回收是通过 `free_pages()` 函数来实现的, 而 `free_pages()` 函数最终会调用 `__free_pages_ok()` 函数, `__free_pages_ok()` 函数代码如下:
+我们接着来分析内存块的释放, 内存块的释放是通过 `free_pages()` 函数来实现的, 而 `free_pages()` 函数最终会调用 `__free_pages_ok()` 函数, `__free_pages_ok()` 函数代码如下:
 ```cpp
 static void __free_pages_ok (struct page *page, unsigned long order)
 {
@@ -215,3 +215,4 @@ static void __free_pages_ok (struct page *page, unsigned long order)
         memory_pressure--;
 }
 ```
+释放过程和分配过程是一对互逆的过程, 释放内存块时首先看看伙伴内存块释放空闲, 然后伙伴内存块是空闲状态, 那么就与伙伴内存块合并为更大的内存块, 并且一直向更大的内存块合并下去, 直到伙伴内存块不是空闲状态或者达到内存块的最大限制(order为9).
