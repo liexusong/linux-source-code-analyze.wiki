@@ -89,3 +89,46 @@ void __init free_area_init_core(int nid, pg_data_t *pgdat, struct page **gmap,
 ```
 上面的代码首先为每个管理不同大小空闲内存块的 `free_area_t` 结构初始化其 `free_list` 字段, 然后根据其管理内存块的大小来计算需要多少个位来记录伙伴内存块的关系, 并保存到 `map` 字段中.
 > 说明一下, 这里计算位图的大小时为每个内存块申请了一个位, 但事实上每个位记录的是一对伙伴内存块的关系, 所以需要除以2, 而现在明显浪费了一半的内存. 在后面的Linux版本中改进了这个问题.
+现在再回头看看物理内存分配 `rmqueue()` 函数的实现:
+```cpp
+static struct page * rmqueue(zone_t *zone, unsigned long order)
+{
+	free_area_t * area = zone->free_area + order;
+	unsigned long curr_order = order;
+	struct list_head *head, *curr;
+	unsigned long flags;
+	struct page *page;
+
+	spin_lock_irqsave(&zone->lock, flags);
+	do {
+		head = &area->free_list;
+		curr = memlist_next(head);
+
+		if (curr != head) {
+			unsigned int index;
+
+			page = memlist_entry(curr, struct page, list); // 当前内存块
+			if (BAD_RANGE(zone,page))
+				BUG();
+			memlist_del(curr);
+			index = (page - mem_map) - zone->offset; // 内存块所在内存管理区的索引
+			MARK_USED(index, curr_order, area);
+			zone->free_pages -= 1 << order;
+
+			page = expand(zone, page, index, order, curr_order, area);
+			spin_unlock_irqrestore(&zone->lock, flags);
+
+			set_page_count(page, 1);
+			if (BAD_RANGE(zone,page))
+				BUG();
+			DEBUG_ADD_PAGE
+			return page;
+		}
+		curr_order++;
+		area++;
+	} while (curr_order < MAX_ORDER);
+	spin_unlock_irqrestore(&zone->lock, flags);
+
+	return NULL;
+}
+```
