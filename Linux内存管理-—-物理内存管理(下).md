@@ -150,8 +150,8 @@ static inline struct page * expand (zone_t *zone, struct page *page,
         area--;
         high--;
         size >>= 1;
-        memlist_add_head(&(page)->list, &(area)->free_list);
-        MARK_USED(index, high, area);
+        memlist_add_head(&(page)->list, &(area)->free_list); // 把分裂出来的一块内存块添加到下一级空闲链表中
+        MARK_USED(index, high, area); // 标记伙伴标志位为已用
         index += size;
         page += size;
     }
