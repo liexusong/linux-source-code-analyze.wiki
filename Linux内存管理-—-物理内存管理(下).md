@@ -161,3 +161,57 @@ static inline struct page * expand (zone_t *zone, struct page *page,
 }
 ```
 可以对照上面的思路来分析 `expand()` 函数. 
+
+我们接着来分析内存块的回收, 内存块的回收是通过 `free_pages()` 函数来实现的, 而 `free_pages()` 函数最终会调用 `__free_pages_ok()` 函数, `__free_pages_ok()` 函数代码如下:
+```cpp
+static void __free_pages_ok (struct page *page, unsigned long order)
+{
+    unsigned long index, page_idx, mask, flags;
+    free_area_t *area;
+    struct page *base;
+    zone_t *zone;
+    ...
+    zone = page->zone;
+
+    mask = (~0UL) << order;        // 获取一个后order个位为0的长整型数字
+    base = mem_map + zone->offset; // 获取内存管理区管理的开始内存页
+    page_idx = page - base;        // 当前页面在内存管理区的索引
+    if (page_idx & ~mask)
+        BUG();
+    index = page_idx >> (1 + order); // 伙伴标记位索引
+
+    area = zone->free_area + order;  // 内存块所在的空闲链表
+
+    spin_lock_irqsave(&zone->lock, flags);
+
+    zone->free_pages -= mask;  // 添加释放的内存块所占用的内存页数
+
+    while (mask + (1 << (MAX_ORDER-1))) { // 遍历(MAX_ORDER-order)次
+        struct page *buddy1, *buddy2;
+
+        if (area >= zone->free_area + MAX_ORDER)
+            BUG();
+        if (!test_and_change_bit(index, area->map)) // 如果伙伴内存块在使用状态, 那么退出循环
+            break;
+
+        buddy1 = base + (page_idx ^ -mask); // 伙伴内存块
+        buddy2 = base + page_idx;           // 当前内存块
+        if (BAD_RANGE(zone,buddy1))
+            BUG();
+        if (BAD_RANGE(zone,buddy2))
+            BUG();
+
+        memlist_del(&buddy1->list); // 把伙伴内存块从空闲链表中删除(因为要合并为更大的内存块, 所以要从当前的空闲链表中删除)
+        mask <<= 1;
+        area++;  // 向更大的空闲链表进行合并操作
+        index >>= 1;
+        page_idx &= mask;
+    }
+    memlist_add_head(&(base + page_idx)->list, &area->free_list);
+
+    spin_unlock_irqrestore(&zone->lock, flags);
+
+    if (memory_pressure > NR_CPUS)
+        memory_pressure--;
+}
+```
