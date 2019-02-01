@@ -186,7 +186,7 @@ static void __free_pages_ok (struct page *page, unsigned long order)
 
     zone->free_pages -= mask;  // 添加释放的内存块所占用的内存页数
 
-    while (mask + (1 << (MAX_ORDER-1))) { // 遍历(MAX_ORDER-order)次
+    while (mask + (1 << (MAX_ORDER-1))) { // 遍历(MAX_ORDER-order, MAX_ORDER等于9)次, 也就是说最多循环9次
         struct page *buddy1, *buddy2;
 
         if (area >= zone->free_area + MAX_ORDER)
