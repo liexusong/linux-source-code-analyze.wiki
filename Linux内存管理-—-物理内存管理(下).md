@@ -135,3 +135,4 @@ static struct page * rmqueue(zone_t *zone, unsigned long order)
     return NULL;
 }
 ```
+申请内存块时, 首先会在大小最合适的空闲链表中申请, 如果最合适的空闲链表没有空闲的内存块, 那么只能向空间更大的空闲内存块链表中申请. 如果申请到的内存块比指定的大小要大, 那么需要调用 `expand()` 函数来把内存块分裂成合适的大小.
