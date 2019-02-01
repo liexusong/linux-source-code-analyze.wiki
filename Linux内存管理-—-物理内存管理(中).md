@@ -194,7 +194,7 @@ static void __free_pages_ok (struct page *page, unsigned long order)
         if (!test_and_change_bit(index, area->map)) // 如果伙伴内存块在使用状态, 那么退出循环
             break;
 
-        buddy1 = base + (page_idx ^ -mask); // 伙伴内存块
+        buddy1 = base + (page_idx ^ -mask); // 伙伴内存块(-mask 等于 1<<order)
         buddy2 = base + page_idx;           // 当前内存块
         if (BAD_RANGE(zone,buddy1))
             BUG();
